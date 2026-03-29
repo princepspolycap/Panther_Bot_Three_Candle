@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Panther Three Candle Bot</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #0f172a;
+        --card: #111827;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --danger: #f87171;
+        --ok: #34d399;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 32px 20px 64px;
+      }
+
+      header {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 24px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 28px;
+      }
+
+      .card {
+        background: var(--card);
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+
+      button {
+        border: none;
+        border-radius: 10px;
+        padding: 10px 16px;
+        font-size: 14px;
+        cursor: pointer;
+        background: var(--accent);
+        color: #0f172a;
+        font-weight: 600;
+      }
+
+      button.secondary {
+        background: #334155;
+        color: var(--text);
+      }
+
+      button.danger {
+        background: var(--danger);
+        color: #0f172a;
+      }
+
+      .status-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 16px;
+      }
+
+      .status-item {
+        background: rgba(148, 163, 184, 0.08);
+        padding: 12px;
+        border-radius: 10px;
+      }
+
+      .label {
+        color: var(--muted);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+
+      .value {
+        font-size: 18px;
+        margin-top: 6px;
+        word-break: break-word;
+      }
+
+      .pill {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .pill.ok {
+        background: rgba(52, 211, 153, 0.2);
+        color: var(--ok);
+      }
+
+      .pill.warn {
+        background: rgba(248, 113, 113, 0.2);
+        color: var(--danger);
+      }
+
+      footer {
+        margin-top: 20px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>Panther Three Candle Bot</h1>
+        <div id="status-pill" class="pill warn">OFFLINE</div>
+      </header>
+
+      <div class="card">
+        <div class="actions">
+          <button onclick="startBot()">Start</button>
+          <button class="secondary" onclick="sendAction('pause')">Pause</button>
+          <button class="secondary" onclick="sendAction('stop')">Stop</button>
+          <button class="danger" onclick="sendAction('terminate')">Terminate</button>
+          <button class="secondary" onclick="refreshStatus()">Refresh Status</button>
+        </div>
+
+        <div class="status-grid" style="margin-bottom: 16px;">
+          <div class="status-item">
+            <div class="label">Active Strategy</div>
+            <div class="value" style="color: var(--ok);">
+              Strategy C (Three Candle)
+            </div>
+          </div>
+          <div class="status-item">
+            <div class="label">Start-up Test Trade</div>
+            <div class="value">
+              <label><input type="checkbox" id="test-trade" checked /> Run 5s test trade</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="status-grid">
+          <div class="status-item">
+            <div class="label">State</div>
+            <div class="value" id="state">-</div>
+          </div>
+          <div class="status-item">
+            <div class="label">Mode</div>
+            <div class="value" id="mode">-</div>
+          </div>
+          <div class="status-item">
+            <div class="label">Balance</div>
+            <div class="value" id="balance">-</div>
+          </div>
+          <div class="status-item">
+            <div class="label">Daily Volume</div>
+            <div class="value" id="daily-volume">-</div>
+          </div>
+          <div class="status-item">
+            <div class="label">Daily Target</div>
+            <div class="value" id="daily-target">-</div>
+          </div>
+          <div class="status-item">
+            <div class="label">Monthly Volume</div>
+            <div class="value" id="monthly-volume">-</div>
+          </div>
+          <div class="status-item">
+            <div class="label">Exchange Volume</div>
+            <div class="value" id="exchange-volume">-</div>
+          </div>
+          <div class="status-item">
+            <div class="label">Strategy Volume</div>
+            <div class="value" id="strategy-volume">-</div>
+          </div>
+          <div class="status-item">
+            <div class="label">Open Positions</div>
+            <div class="value" id="open-positions">-</div>
+          </div>
+          <div class="status-item">
+            <div class="label">Trade Stats</div>
+            <div class="value" id="trade-stats">-</div>
+          </div>
+          <div class="status-item">
+            <div class="label">Per-Strategy Stats</div>
+            <div class="value" id="strategy-stats">-</div>
+          </div>
+          <div class="status-item">
+            <div class="label">Last Error</div>
+            <div class="value" id="last-error">-</div>
+          </div>
+        </div>
+
+        <div class="status-grid" style="margin-top: 16px;">
+          <div class="status-item">
+            <div class="label">Open Trades</div>
+            <div class="value" id="open-trades">-</div>
+          </div>
+          <div class="status-item">
+            <div class="label">Closed Trades</div>
+            <div class="value" id="closed-trades">-</div>
+          </div>
+        </div>
+
+        <div class="status-grid" style="margin-top: 16px;">
+          <div class="status-item">
+            <div class="label">Execution Events</div>
+            <div class="value" id="execution-events">-</div>
+          </div>
+        </div>
+      </div>
+
+      <footer>API base: <span id="api-base">/</span></footer>
+    </div>
+
+    <script>
+      const apiBase = "";
+      const apiBaseEl = document.getElementById("api-base");
+      apiBaseEl.textContent = window.location.origin;
+
+      async function sendAction(action) {
+        try {
+          await fetch(`${apiBase}/bot/${action}`, { method: "POST" });
+          await refreshStatus();
+        } catch (error) {
+          console.error("Action failed", error);
+        }
+      }
+
+      async function startBot() {
+        const testTrade = document.getElementById("test-trade").checked;
+
+        try {
+          await fetch(`${apiBase}/bot/start`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ test_trade: testTrade }),
+          });
+          await refreshStatus();
+        } catch (error) {
+          console.error("Start failed", error);
+        }
+      }
+
+      async function refreshStatus() {
+        try {
+          const response = await fetch(`${apiBase}/bot/status`);
+          const data = await response.json();
+
+          document.getElementById("state").textContent = data.state;
+          document.getElementById("mode").textContent = data.mode || "-";
+          document.getElementById("daily-volume").textContent = formatNumber(data.daily_volume);
+          document.getElementById("daily-target").textContent = formatNumber(data.daily_target);
+          document.getElementById("monthly-volume").textContent = formatNumber(data.monthly_volume);
+          document.getElementById("exchange-volume").textContent = JSON.stringify(
+            data.exchange_volume || {},
+            null,
+            2
+          );
+          document.getElementById("strategy-volume").textContent = JSON.stringify(
+            data.strategy_volume,
+            null,
+            2
+          );
+          document.getElementById("open-positions").textContent = data.open_positions;
+          document.getElementById("last-error").textContent = data.last_error || "-";
+          document.getElementById("balance").textContent = JSON.stringify(data.balance, null, 2);
+          document.getElementById("trade-stats").textContent = JSON.stringify(data.trade_stats, null, 2);
+          document.getElementById("strategy-stats").textContent = JSON.stringify(
+            (data.trade_stats && data.trade_stats.per_strategy) || {},
+            null,
+            2
+          );
+          document.getElementById("open-trades").innerHTML = formatOpenTrades(data.open_trades || []);
+          document.getElementById("closed-trades").innerHTML = formatClosedTrades(data.closed_trades || []);
+          document.getElementById("execution-events").innerHTML = formatEvents(data.execution_events || []);
+
+          const pill = document.getElementById("status-pill");
+          if (data.state === "RUNNING") {
+            pill.textContent = "RUNNING";
+            pill.className = "pill ok";
+          } else {
+            pill.textContent = data.state || "OFFLINE";
+            pill.className = "pill warn";
+          }
+        } catch (error) {
+          console.error("Status fetch failed", error);
+        }
+      }
+
+      function formatNumber(value) {
+        if (value === null || value === undefined) {
+          return "-";
+        }
+        return Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
+      }
+
+      function formatClosedTrades(trades) {
+        if (!trades.length) {
+          return "-";
+        }
+        const header = "symbol | side | qty | entry | exit | pnl | closed_at";
+        const lines = trades.map((t) => {
+          const closedAt = t.closed_at ? new Date(Number(t.closed_at)).toLocaleString() : "-";
+          return [
+            t.symbol || "-",
+            t.side || "-",
+            formatNumber(t.qty),
+            formatNumber(t.entry_price),
+            formatNumber(t.exit_price),
+            formatNumber(t.pnl),
+            closedAt,
+          ].join(" | ");
+        });
+        return `<pre>${[header, ...lines].join("\n")}</pre>`;
+      }
+
+      function formatOpenTrades(trades) {
+        if (!trades.length) {
+          return "-";
+        }
+        const header = "symbol | strategy | side | size | entry | pnl | SL | TP";
+        const lines = trades.map((t) => {
+          return [
+            t.symbol || "-",
+            t.strategy_id || "-",
+            t.side || "-",
+            formatNumber(t.size || t.qty),
+            formatNumber(t.entry_price),
+            formatNumber(t.unrealized_pnl),
+            formatNumber(t.stop_loss),
+            formatNumber(t.take_profit),
+          ].join(" | ");
+        });
+        return `<pre>${[header, ...lines].join("\n")}</pre>`;
+      }
+
+      function formatEvents(events) {
+        if (!events.length) {
+          return "-";
+        }
+        const header = "time | level | message";
+        const lines = events.map((e) => `${e.ts} | ${e.level} | ${e.message}`);
+        return `<pre>${[header, ...lines].join("\n")}</pre>`;
+      }
+
+      refreshStatus();
+      setInterval(refreshStatus, 5000);
+    </script>
+  </body>
+</html>
